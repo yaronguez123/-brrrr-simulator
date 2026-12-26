@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>סימולטור עסקאות BRRRR</title>
+<meta name="claude:search" content="Hebrew BRRRR real estate simulator (buy, rehab, rent, refinance, repeat) for US rental deals. Enter every number of a first deal, then chain follow-up deals funded by the cash each refinance returns. Every field and deal result has a question mark that opens a short explanation. When a deal lacks cash, it computes ways to fund it that apply in one tap. Shows a street of houses, a cash timeline, stress tests, a yearly table and saved simulations. Also known as a BRRRR calculator or rental portfolio simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10181f);--ink:light-dark(#14202b,#edf2f5);--mut:light-dark(#526270,#a5b4c0);--line:light-dark(#d3dbe1,#33424e);--field:light-dark(#f1f4f6,#1b2731);--blue:light-dark(#17527f,#8cc3ea);--red:light-dark(#b8261c,#ff8d80);--on:light-dark(#fff,#10181f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(16px,calc((100% - 1200px)/2),4vw)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,46px);font-weight:800;line-height:1.05}h2{font-size:26px;font-weight:800;line-height:1.15}h3{font-size:18px;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:500}
+button.go{background:var(--red);border-color:var(--red);color:var(--on);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mut{color:var(--mut);font-size:14px}.n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}.bad{color:var(--red)}
+.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px}
+.fl{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:14px}.lb{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.q{position:relative;flex:none;width:22px;height:22px;min-height:0;padding:0;border:1px solid var(--mut);border-radius:50%;color:var(--mut);background:var(--bg);font-size:13px;line-height:1;font-weight:700}.q::after{content:"";position:absolute;inset:-12px -11px -8px}.q[aria-expanded=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+#res .lb{justify-content:flex-start;align-items:center}#res .br p{align-items:center;min-height:30px}
+#tip{position:absolute;z-index:5;width:min(300px,calc(100vw - 32px));padding:14px 16px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--mut);box-shadow:0 8px 28px #0005;font-size:15px}#tip b{display:block;margin-bottom:4px}#tip[hidden]{display:none}
+.in{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:8px;direction:ltr}
+.in:focus-within{outline:3px solid var(--blue)}.in input{width:100%;min-height:44px;border:0;background:none;padding:0 10px;outline:0;font-size:16px}.in i{font-style:normal;color:var(--mut);font-size:13px;padding-inline-end:10px;white-space:nowrap}
+select,.txt{min-height:44px;width:100%;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{background:#17527f;color:#fff;padding-bottom:0}
+#top .mut{color:#d3e5f3}
+#top header{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:end}
+#say{font-size:18px;max-width:60ch;margin-top:10px}
+#street{display:flex;overflow-x:auto;margin:20px max(-4vw,-600px) 0;padding:0 max(16px,4vw);align-items:end;border-bottom:14px solid #3c4650}
+#street button{flex:0 0 138px;background:none;border:0;border-radius:0;padding:0;color:#fff;text-align:center;font-size:14px;line-height:1.3}
+#street button[aria-pressed=true] b{background:#fff;color:#14202b}
+#street b{display:inline-block;border-radius:6px;padding:2px 8px}
+#street svg{display:block;width:138px;height:124px}
+#street .add{align-self:center;flex:0 0 auto;margin:0 12px 26px;padding:12px 16px;border:2px dashed #fff;border-radius:10px;font-weight:700}
+#street :focus-visible,#top :focus-visible{outline-color:#fff;outline-offset:-3px}
+#time{background:var(--field)}
+#scr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;direction:ltr}
+#scr input{width:100%;min-height:44px;accent-color:var(--red)}
+#now{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:6px 0 18px}
+#now div,#key div{display:flex;flex-direction:column}#now b,#key b{font-size:25px;font-weight:800;line-height:1.2;align-self:flex-start}#now div>span,#key div>span{font-size:14px;color:var(--mut)}
+#ch{display:block;width:100%;direction:ltr;touch-action:pan-y;cursor:pointer}#ch text{font:13px Rubik,Arial;fill:var(--ink)}
+</style>
+<section class="band" id="top">
+<header><div><h1>סימולטור עסקאות BRRRR</h1><p id="say" aria-live="polite"></p></div></header>
+<div id="street"></div>
+</section>
+<section class="band" id="time">
+<div id="scr"><button id="play">הפעלה</button><input type="range" id="mon" min="0" value="0" aria-label="חודש בסימולציה"></div>
+<div id="now"></div>
+<h3>מזומן פנוי לאורך זמן, ומתחתיו העסקאות</h3>
+<p class="mut">פס אפור: שיפוץ ואכלוס. פס כחול: מושכר. עיגול אדום: מחזור. לחיצה על הגרף מזיזה את החודש.</p>
+<svg id="ch" role="img" aria-label="גרף מזומן פנוי וציר זמן של העסקאות"></svg>
+</section>
+
+<style>
+#cap .f{margin-top:16px}#cap .row{margin-top:14px}
+</style>
+<section class="band" id="cap">
+<h2>ההון והכללים להמשך</h2>
+<div class="f" id="gf"></div>
+<div class="row" style="flex-wrap:nowrap"><label class="row" style="min-height:44px;flex-wrap:nowrap"><input type="checkbox" id="wait" style="width:22px;height:22px;flex:none">להתחיל עסקה חדשה רק אחרי המחזור של הקודמת</label><button type="button" class="q" data-q="wait" aria-label="הסבר: להתחיל רק אחרי המחזור" aria-expanded="false">?</button></div>
+</section>
+
+<style>
+#deal{border-top:1px solid var(--line)}
+#ed{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;margin-top:20px;align-items:start}
+fieldset{border:0;border-top:1px solid var(--line);margin:0 0 22px;padding:14px 0 0}legend{font-weight:700;font-size:18px;padding:0;padding-inline-end:12px}
+#res{background:var(--field);border-radius:12px;padding:20px;position:sticky;top:12px}
+#key{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+#key .big{grid-column:1/-1}#key .big b{font-size:42px}
+.br{font-size:14px;margin:7px 0}.br p{display:flex;justify-content:space-between;gap:8px}.br div{height:7px;border-radius:4px;background:var(--mut)}.br.in2 div{background:var(--blue)}.br.sum{font-weight:700;border-top:1px solid var(--line);padding-top:7px}
+#warn{padding-inline-start:20px;margin:14px 0 0;font-size:14px}#warn li{margin:6px 0}
+#mini{display:none}
+@media(max-width:820px){#ed{grid-template-columns:minmax(0,1fr)}#res{position:static}
+#mini{display:flex;justify-content:space-between;gap:8px;position:sticky;bottom:0;background:#17527f;color:#fff;margin:0 -4vw;padding:8px 16px;font-size:13px;z-index:2}#mini b{display:block;font-size:16px}}
+</style>
+<section class="band" id="deal">
+<div class="row" style="justify-content:space-between"><h2 id="dt"></h2><div class="row"><button id="dup">שכפול</button><button id="del">מחיקה</button></div></div>
+<p id="st" style="margin-top:8px"></p>
+<style>#fx{background:var(--field);border-radius:12px;padding:18px;margin-top:14px}#fx[hidden]{display:none}#fx ul{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 28px}#fx li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}#fx li p{font-size:14px;color:var(--mut)}#fx li button{flex:none}</style>
+<div id="fx" aria-live="polite" hidden></div>
+<div class="row" style="margin-top:14px"><span class="mut">תנאי מחזור טיפוסיים:</span><button data-p="f">משקיע זר</button><button data-p="u">משקיע עם אשראי אמריקאי</button></div>
+<div id="ed"><div id="df"></div>
+<aside id="res"><h3>תוצאות העסקה</h3><div id="key"></div><div id="bars"></div><ul id="warn"></ul></aside></div>
+<div id="mini"></div>
+</section>
+
+<style>
+#more{background:#17527f;color:#fff}#more .row{margin-top:16px}#more button:not(.go){background:none;color:#fff;border-color:#fff}#more .go{background:#fff;color:#b8261c;border-color:#fff}
+#str .f{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}#str input{width:100%;min-height:44px;accent-color:var(--red)}#str .lb label{flex:1;display:flex;justify-content:space-between}
+</style>
+<section class="band" id="more"><h2>ממשיכים לעסקה הבאה</h2><p id="mt" style="margin-top:8px;max-width:65ch"></p>
+<div class="row"><button class="go" id="next">הוספת עסקת המשך</button><button id="fill">מילוי אוטומטי עד שנגמר הכסף</button><button id="undo" disabled>ביטול הפעולה האחרונה</button></div></section>
+<section class="band" id="str"><h2>מה קורה אם משהו משתבש</h2><p class="mut">חל על כל העסקאות, בלי לשנות את הנתונים שהזנתם.</p><div class="f" id="sf"></div><button id="s0" style="margin-top:12px">איפוס</button></section>
+
+<style>
+#yr{border-top:1px solid var(--line)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:14px 0}th,td{padding:10px 12px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}th{font-size:14px;color:var(--mut);font-weight:500}
+@media(max-width:600px){table{font-size:14px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--bg)}}
+#sv{background:var(--field)}#list>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}#list strong{flex:1 1 140px}
+#notes li{margin:7px 0}#notes{max-width:75ch;padding-inline-start:20px}a{color:var(--blue)}
+</style>
+<section class="band" id="yr"><div class="row" style="justify-content:space-between"><h2>התיק לפי שנים</h2><button id="csv" hidden>הורדת CSV</button></div>
+<div class="scroll"><table><thead><tr><th class="name">סוף שנה</th><th>נכסים</th><th>מזומן פנוי</th><th>שווי נכסים</th><th>חוב</th><th>הון עצמי בנכסים</th><th>תזרים חודשי</th></tr></thead><tbody id="yb"></tbody></table></div></section>
+<section class="band" id="sv"><h2>סימולציות שמורות</h2>
+<div class="row" style="margin:14px 0"><input class="txt" id="nm" style="flex:1 1 200px;width:auto" maxlength="60" aria-label="שם הסימולציה" placeholder="שם, למשל: קליבלנד שמרני"><button class="go" id="save" disabled>שמירה</button><button id="new">התחלה מחדש</button></div>
+<p id="ss" class="mut" aria-live="polite">טוען…</p><div id="list"></div></section>
+<section class="band"><h2>איך זה מחושב</h2><ul id="notes">
+<li>נתוני הפתיחה הם דוגמה. החליפו אותם במספרים של העסקה שלכם.</li>
+<li>הלוואת המחזור היא הנמוכה מבין שתיים: אחוז המימון מתוך השווי אחרי שיפוץ, או הסכום ששומר על יחס DSCR המינימלי. כאן DSCR הוא שכר הדירה חלקי תשלום ההלוואה, הארנונה, הביטוח ודמי הוועד.</li>
+<li>הלוואת הגישור היא בתשלומי ריבית בלבד. כספי השיפוץ משתחררים בהדרגה, והריבית מחושבת על היתרה שנמשכה.</li>
+<li>עסקת המשך מתחילה אוטומטית בחודש הראשון שבו המזומן מכסה את כל הצורך שלה עד המחזור ומשאיר את כרית הביטחון. אפשר גם לקבוע חודש ידנית.</li>
+<li>הרזרבות שהמלווה דורש יורדות מהמזומן הפנוי, אבל הן עדיין כסף שלכם.</li>
+<li>לא כלולים: מס הכנסה בארה״ב ובישראל, עלויות חברה (LLC), המרת מטבע, מס בעת מכירה וקנסות פירעון מוקדם.</li>
+<li>טווחים לדוגמה מהשוק: <a href="https://loanstreamwholesale.com/wp-content/uploads/2026/01/LoanStream-January-2026-Foreign-National-DSCR.pdf">LoanStream, משקיעים זרים, ינואר 2026</a>, <a href="https://themortgagereports.com/136050/dscr-loan-rates-requirements">The Mortgage Reports, נובמבר 2026</a>, <a href="https://www.steadily.com/blog/fix-and-flip-loans">Steadily, הלוואות שיפוץ</a>. התנאים בפועל נקבעים בהצעת המלווה.</li>
+<li>הסימולטור הוא כלי חישוב ולא ייעוץ השקעות, מס או משפט.</li></ul></section>
+
+<div id="tip" role="status" hidden></div>
+<script>
+/*CALC*/
+const pmt=(L,r,y)=>{const i=r/1200,n=y*12;return n<=0?0:i?L*i/(1-(1+i)**-n):L/n};
+const pv=(P,r,y)=>{const i=r/1200,n=y*12;return i?P*(1-(1+i)**-n)/i:P*n};
+function calc(d,g,N){
+  const x=k=>+d[k]||0,cash=d.fin==='cash';
+  const price=x('price'),arv=x('arv')*(1-(g.sArv||0)/100),reh=x('rehab')*(1+x('cont')/100)*(1+(g.sReh||0)/100);
+  const R=Math.round(x('rehabM'))+(g.sDelay||0),L=Math.round(x('leaseM')),want=Math.round(x('refiM'))+(g.sDelay||0),F=Math.max(1,R,want);
+  let pl=cash?0:price*x('ltc')/100,rl=cash?0:reh*x('rfund')/100,capped=false;
+  if(!cash){let ex=pl+rl-arv*x('arvCap')/100;if(ex>.5){capped=true;const c=Math.min(ex,pl);pl-=c;rl-=Math.min(rl,ex-c)}}
+  const clos=price*x('closeP')/100+x('closeF'),pts=cash?0:(pl+rl)*x('pts')/100+x('hmFee');
+  const ti=(x('tax')+x('ins'))/12,rate=x('refiRate')+(g.sRate||0),yrs=x('refiY')||30;
+  const byL=arv*x('ltv')/100,piMax=x('dscr')>0?x('rent')/x('dscr')-ti-x('hoa'):Infinity;
+  const byD=piMax===Infinity?Infinity:pv(Math.max(0,piMax),rate,yrs),loan=Math.min(byL,byD);
+  const pi=pmt(loan,rate,yrs),pitia=pi+ti+x('hoa'),rc=loan*x('refiP')/100+x('refiF'),res=pitia*x('resM');
+  const eff=1-(x('vac')+x('mgmt')+x('maint')+x('capex'))/100;
+  const T=Math.max(N||0,F+1),flow=[],bal=[],val=[],op=[];let b=loan,int=0,hold=0,net=0;
+  for(let m=0;m<=T;m++){
+    let f=0,o=0;
+    if(m===0){f=-(price-pl+clos+pts);if(!R)f-=reh-rl}
+    else{
+      if(m<=R)f-=(reh-rl)/R;
+      const y=Math.floor((m-1)/12),gr=(1+(g.rg||0)/100)**y,ge=(1+(g.eg||0)/100)**y;
+      const fixed=(ti+x('hoa'))*ge;
+      if(m<=R+L){o=-fixed-x('util');if(m<=F)hold-=o}
+      else{o=x('rent')*gr*eff-fixed-x('oth')*ge;if(m<=F)net+=o}
+      if(m<=F){const i=(pl+rl*(R?Math.min(m,R)/R:1))*x('hmRate')/1200;int+=i;o-=i}
+      else if(b>0){const i=b*rate/1200,p=Math.min(pi,b+i);o-=p;b=Math.max(0,b+i-p)}
+      f+=o;
+      if(m===F)f+=loan-rc-pl-rl;
+    }
+    flow.push(f);op.push(o);
+    bal.push(m<F?pl+rl*(R?Math.min(m,R)/R:1):b);
+    val.push(m<F?price+reh*(R?Math.min(m,R)/R:1):arv*(1+(g.ag||0)/100)**((m-F)/12));
+  }
+  let c=0,peak=0,left=0;const cum=flow.map((f,m)=>{c+=f;if(m<F)peak=Math.min(peak,c);if(m===F)left=-c;return c});
+  const cf=x('rent')*eff-ti-x('hoa')-x('oth')-pi;
+  return{price,arv,reh,R,L,F,want,pl,rl,capped,clos,pts,int,hold,net,loan,byL,byD,pi,pitia,rc,res,cf,left,peak:-peak,cum,bal,val,op,
+    dscr:pitia?x('rent')/pitia:0,back:-peak-left};
+}
+function maxPrice(d,g){const f=p=>calc({...d,price:p},g,0).left;if(f(0)>0)return null;let a=0,b=Math.max(1,(+d.arv||0)*1.5);if(f(b)<=0)return b;for(let i=0;i<40;i++){const m=(a+b)/2;f(m)>0?b=m:a=m}return a}
+function run(S){
+  const g=S.g,N=Math.max(1,Math.min(40,g.years||10))*12,cash=[...Array(N+1)].map((_,t)=>(g.cap||0)+(g.add||0)*t),out=[];
+  let prev=null,stop=false;
+  S.deals.forEach((d,i)=>{
+    const c=calc(d,g,N),o={c,start:null,short:0};out.push(o);
+    const net=k=>c.cum[k]-(k>=c.F?c.res:0),man=d.start!==null&&d.start!==''&&d.start!==undefined;
+    if(man)o.start=Math.round(+d.start);
+    else if(i===0)o.start=0;
+    else if(stop){o.wait=true;return}
+    else{
+      const from=prev?(g.wait?prev.start+prev.c.F:prev.start+1):0;let best=-Infinity;
+      for(let t=from;t+c.F<=N;t++){let lo=Infinity;for(let k=0;k<=c.F;k++)lo=Math.min(lo,cash[t+k]+net(k));best=Math.max(best,lo);if(lo>=(g.buf||0)){o.start=t;break}}
+      if(o.start===null){o.short=best===-Infinity?null:(g.buf||0)-best;stop=true;return}
+    }
+    if(o.start>N){o.late=true;o.start=null;return}
+    for(let t=o.start;t<=N;t++)cash[t]+=net(t-o.start);
+    prev=o;
+  });
+  const at=t=>{let v=0,b=0,cf=0,n=0,r=0;for(const o of out)if(o.start!==null&&t>=o.start){const k=t-o.start;n++;v+=o.c.val[k];b+=o.c.bal[k];if(k>=o.c.F)r+=o.c.res;if(k>o.c.F)cf+=o.c.op[k]}return{n,v,b,cf,r,cash:cash[t]}};
+  return{N,cash,out,at,min:Math.min(...cash)};
+}
+function fixes(S,i){
+  const base={g:S.g,deals:S.deals.slice(0,i+1)},mk=f=>{const s={g:{...base.g},deals:base.deals.map(d=>({...d}))};f(s);return s};
+  const b0=run(base),blocked=b0.out[i].start===null,lax=blocked&&b0.min<0,d=S.deals[i],out=[];
+  if(!blocked&&b0.min>=0)return out;
+  const test=f=>{const q=run(mk(f));return q.out[i].start!==null&&(lax||q.min>=0)?q.out[i].start:null};
+  const put=(k,v,f,x)=>{const s=test(f);if(s!==null)out.push({k,v,f,start:s,...x});return s!==null};
+  const least=(step,max,f)=>{let hi=step;while(test(f(hi))===null){hi*=2;if(hi>max)return null}let a=0,b=hi/step;while(b-a>1){const m=Math.floor((a+b)/2);test(f(m*step))===null?a=m:b=m}return b*step};
+  const hasStart=d.start!==null&&d.start!==''&&d.start!==undefined;
+  if(hasStart&&i)put('auto',0,s=>{s.deals[i].start=null});
+  const pr=v=>s=>{s.deals[i].price=d.price-v},cut=least(500,d.price*.4,pr);if(cut&&cut<=d.price*.4)put('price',d.price-cut,pr(cut),{pct:cut/d.price*100});
+  if(d.fin==='cash')put('loan',0,s=>{s.deals[i].fin='hm'});
+  else for(let x=Math.floor(d.ltc)+1;x<=90;x++)if(put('ltc',x,s=>{s.deals[i].ltc=x}))break;
+  if(i){const lo=Math.min(...base.deals.slice(0,i).map(e=>e.ltv));for(let x=Math.floor(lo)+1;x<=75;x++)if(put('ltv',x,s=>{for(let j=0;j<i;j++)s.deals[j].ltv=Math.max(s.deals[j].ltv,x)},{from:lo}))break}
+  const cp=v=>s=>{s.g.cap+=v},add=least(100,5e6,cp);if(add)put('cap',add,cp(add));
+  const sv=v=>s=>{s.g.add+=v},mon=least(50,2e4,sv);if(mon)put('add',mon,sv(mon));
+  if(blocked)for(let y=S.g.years+1;y<=40;y++)if(put('years',y,s=>{s.g.years=y}))break;
+  if(blocked&&S.g.wait)put('wait',0,s=>{s.g.wait=false});
+  if(blocked&&S.g.buf>0){const bf=v=>s=>{s.g.buf=Math.max(0,S.g.buf-v)},c=least(500,S.g.buf*2,bf);if(c)put('buf',Math.max(0,S.g.buf-c),bf(c))}
+  if(add&&d.fin!=='cash'){const np=Math.round(d.price*.95/500)*500,nl=Math.min(90,d.ltc+5),mix=v=>s=>{s.deals[i].price=np;s.deals[i].ltc=Math.max(d.ltc,nl);s.g.cap+=v};
+    if(test(mix(0))===null){const c=least(100,add,mix);if(c&&c<add)put('mix',c,mix(c),{np,nl:Math.max(d.ltc,nl)})}}
+  return out;
+}
+/*END*/
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>(v<0?'-':'')+Math.abs(Math.round(v)).toLocaleString('en-US'),money=v=>`<span class="n">${Math.round(v)<0?'-':''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}</span>`;
+const when=m=>m%12?`שנה ${Math.floor(m/12)+1}, חודש ${m%12+1}`:`שנה ${m/12+1}, חודש 1`;
+const FIRST={name:'עסקה ראשונה',start:null,price:120000,closeP:2.5,closeF:1500,arv:230000,rehab:35000,cont:10,rehabM:3,fin:'hm',ltc:80,rfund:100,arvCap:70,hmRate:11,pts:2,hmFee:1500,util:200,rent:2000,leaseM:1,vac:5,mgmt:8,maint:5,capex:5,tax:2600,ins:1500,hoa:0,oth:0,refiM:6,ltv:65,refiRate:7.75,refiY:30,refiP:3,refiF:1500,dscr:1,resM:6};
+const init=()=>({deals:[{...FIRST}],g:{cap:100000,add:0,buf:10000,years:10,ag:3,rg:2.5,eg:3,wait:true,sArv:0,sReh:0,sDelay:0,sRate:0},sel:0,month:0,sid:null,sname:''});
+const G=[['cap','הון התחלתי','$'],['add','חיסכון חודשי שמתווסף','$'],['buf','כרית ביטחון מינימלית','$'],['years','אורך הסימולציה','שנים'],['ag','עליית ערך שנתית','%'],['rg','עליית שכר דירה שנתית','%'],['eg','עליית הוצאות שנתית','%']];
+const D=[['קנייה (Buy)',[['price','מחיר קנייה','$'],['closeP','עלויות סגירה','%'],['closeF','בדיקות ועלויות קבועות','$'],['start','מתחילה בעוד (ריק = אוטומטי)','חודשים']]],
+['מימון הקנייה והשיפוץ',[['fin','סוג מימון'],['ltc','מימון ממחיר הקנייה','%',1],['rfund','מימון מהשיפוץ','%',1],['arvCap','תקרת הלוואה מהשווי אחרי שיפוץ','%',1],['hmRate','ריבית שנתית','%',1],['pts','נקודות','%',1],['hmFee','עמלות מלווה','$',1]]],
+['שיפוץ (Rehab)',[['rehab','תקציב שיפוץ','$'],['cont','רזרבה לבלת״ם','%'],['rehabM','משך השיפוץ','חודשים'],['util','חשבונות ואחזקה עד אכלוס','$ לחודש'],['arv','שווי אחרי שיפוץ (ARV)','$']]],
+['השכרה (Rent)',[['rent','שכר דירה חודשי','$'],['leaseM','זמן אכלוס אחרי השיפוץ','חודשים'],['vac','תקופות ריקות','%'],['mgmt','דמי ניהול','%'],['maint','תיקונים','%'],['capex','החלפות גדולות (CapEx)','%'],['tax','ארנונה (Property tax)','$ לשנה'],['ins','ביטוח','$ לשנה'],['hoa','ועד בית (HOA)','$ לחודש'],['oth','הוצאות אחרות','$ לחודש']]],
+['מחזור (Refinance)',[['refiM','חודש המחזור מיום הקנייה','חודש'],['ltv','אחוז מימון מהשווי (LTV)','%'],['refiRate','ריבית שנתית','%'],['refiY','תקופת ההלוואה','שנים'],['refiP','עלויות מחזור','%'],['refiF','שמאות ועלויות קבועות','$'],['dscr','DSCR מינימלי','יחס'],['resM','רזרבות שהמלווה דורש','חודשים']]]];
+const ST=[['sArv','השווי אחרי שיפוץ נמוך ב־',0,30,1,'%'],['sReh','השיפוץ מתייקר ב־',0,60,5,'%'],['sDelay','עיכוב של',0,12,1,' חודשים'],['sRate','ריבית המחזור עולה ב־',0,3,.25,'%']];
+const KEY='brrrr-draft-v1';let S,P,hist=[],timer=null,db=null,saved=[];
+const good=s=>{const b=init();if(!s||!Array.isArray(s.deals)||!s.deals.length)return b;return{...b,...s,g:{...b.g,...s.g},deals:s.deals.slice(0,30).map(d=>({...FIRST,...d})),sel:Math.min(s.sel||0,s.deals.length-1)}};
+const copy=()=>JSON.parse(JSON.stringify(S));
+const act=f=>{hist.push(copy());if(hist.length>30)hist.shift();f();all()};
+const ORD=['ראשונה','שנייה','שלישית','רביעית','חמישית','שישית','שביעית','שמינית','תשיעית','עשירית'];
+const nextName=()=>{const n=S.deals.length;return n<10?'עסקה '+ORD[n]:'עסקה '+(n+1)};
+const addOne=()=>{const d={...S.deals[S.deals.length-1],name:nextName(),start:null};S.deals.push(d);S.sel=S.deals.length-1};
+
+const HELP={
+cap:'הכסף הפנוי שיש לכם ביום הראשון. ממנו משלמים את המקדמה, השיפוץ והעלויות של העסקה הראשונה.',
+add:'סכום שאתם מוסיפים בכל חודש מהכנסה אחרת. הוא מקצר את ההמתנה לעסקה הבאה. אם אין, השאירו 0.',
+buf:'סכום שתמיד נשאר בצד. עסקת המשך אוטומטית לא תתחיל אם המזומן ירד מתחתיו בדרך למחזור.',
+years:'כמה שנים קדימה לחשב, בין 1 ל־40.',
+ag:'בכמה אחוזים הנכסים עולים בשנה, החל מהמחזור. משפיע על ההון העצמי, לא על סכום המחזור.',
+rg:'בכמה אחוזים שכר הדירה עולה בכל שנה.',
+eg:'בכמה אחוזים הארנונה, הביטוח, ועד הבית וההוצאות האחרות עולים בכל שנה.',
+wait:'כשמסומן, כל עסקה אוטומטית מחכה למחזור של הקודמת. בלי הסימון, עסקה חדשה מתחילה ברגע שיש מספיק מזומן, גם במקביל.',
+name:'שם לזיהוי בלבד. אינו משפיע על החישוב.',
+price:'המחיר שמשלמים למוכר, לפני עלויות סגירה ושיפוץ.',
+closeP:'עלויות העברת הבעלות כאחוז ממחיר הקנייה: חברת title, רישום ועורך דין. את עמלות המלווה מזינים בנפרד.',
+closeF:'סכומים קבועים בקנייה, למשל בדיקת נכס, שמאות ונסיעות.',
+start:'כמה חודשים אחרי תחילת הסימולציה קונים את הנכס. ריק: העסקה הראשונה מתחילה מיד, והבאות כשיש מספיק מזומן. מספר שתזינו נקבע גם אם אין מספיק כסף.',
+fin:'הלוואת גישור (hard money) היא הלוואה קצרה ויקרה שמממנת קנייה ושיפוץ ונפרעת במחזור. במזומן מלא אין ריבית ועמלות, אבל צריך הרבה יותר הון.',
+ltc:'איזה חלק ממחיר הקנייה המלווה מממן. ב־80%, אתם מביאים 20% ועוד את העלויות.',
+rfund:'איזה חלק מתקציב השיפוץ המלווה מממן. הכסף משתחרר בהדרגה לפי התקדמות העבודה.',
+arvCap:'סך הלוואת הגישור לא יעבור את האחוז הזה מהשווי אחרי השיפוץ. אם היא גבוהה יותר, הסימולטור מקטין אותה.',
+hmRate:'הריבית השנתית על הלוואת הגישור. משלמים בכל חודש ריבית בלבד, על הסכום שכבר נמשך.',
+pts:'עמלת פתיחה למלווה. נקודה אחת היא 1% מסכום ההלוואה, והיא משולמת ביום הקנייה.',
+hmFee:'עמלות קבועות של מלווה הגישור, כמו מסמכים, חיתום וטיפול.',
+rehab:'עלות השיפוץ לפי הצעת הקבלן, בלי הרזרבה לבלת״ם.',
+cont:'תוספת לתקציב השיפוץ עבור הפתעות. 10% על 35,000$ מוסיפים 3,500$.',
+rehabM:'כמה חודשים עוברים מהקנייה עד סוף העבודות. כל חודש נוסף עולה ריבית ואחזקה.',
+util:'חשמל, מים, גינון ושמירה בכל חודש שהנכס ריק. ארנונה, ביטוח וועד בית מחושבים בנפרד.',
+arv:'כמה הנכס צפוי להיות שווה אחרי השיפוץ, לפי מכירות של בתים דומים באזור. הנתון הזה קובע את גודל המחזור, אז כדאי להעריך בזהירות.',
+rent:'שכר הדירה המלא שהשוכר משלם בחודש, לפני ניכוי הוצאות.',
+leaseM:'כמה חודשים הנכס עומד ריק אחרי השיפוץ, עד שהשוכר מתחיל לשלם.',
+vac:'אחוז משכר הדירה שהולך לאיבוד בין שוכרים. 5% הם בערך 18 ימים בשנה.',
+mgmt:'האחוז משכר הדירה שחברת הניהול גובה. בדקו אם יש גם עמלה על מציאת שוכר, והוסיפו אותה להוצאות האחרות.',
+maint:'אחוז משכר הדירה שמפרישים לתיקונים שוטפים, כמו נזילות ומכשירים.',
+capex:'אחוז משכר הדירה שמפרישים להחלפות יקרות ונדירות, כמו גג, מיזוג או דוד.',
+tax:'מס הרכוש השנתי למחוז. בדקו באתר המחוז, כי במקומות רבים הוא מתעדכן אחרי מכירה או שיפוץ.',
+ins:'פרמיית הביטוח השנתית לנכס מושכר. באזורי הוריקנים או הצפות היא יכולה להיות גבוהה בהרבה.',
+hoa:'תשלום חודשי לאגודת בעלי הבתים, אם יש. בבית פרטי ללא HOA השאירו 0.',
+oth:'כל הוצאה חודשית קבועה אחרת, כמו גינון או מים שעליכם. מתחילה אחרי האכלוס.',
+refiM:'כמה חודשים אחרי הקנייה מחליפים את הלוואת הגישור בהלוואה ארוכת טווח. מלווים רבים דורשים 3 עד 12 חודשי בעלות. לא יכול להיות לפני סוף השיפוץ.',
+ltv:'איזה חלק מהשווי אחרי שיפוץ ההלוואה החדשה מכסה. ב־65% על 230,000$ מקבלים עד 149,500$.',
+refiRate:'הריבית השנתית הקבועה על ההלוואה החדשה. קובעת את התשלום החודשי ואת התזרים.',
+refiY:'על כמה שנים נפרסת ההלוואה החדשה. בארה״ב מקובל 30.',
+refiP:'עמלות המלווה והסגירה במחזור, כאחוז מההלוואה החדשה. יורדות מהסכום שחוזר אליכם.',
+refiF:'עלויות קבועות במחזור, כמו שמאות, title ורישום.',
+dscr:'שכר הדירה חלקי תשלום ההלוואה, הארנונה, הביטוח וועד הבית. 1.0 אומר ששכר הדירה מכסה אותם בדיוק. אם היחס נמוך מהמינימום, ההלוואה קטנה. 0 מבטל את המגבלה.',
+resM:'כמה חודשי תשלום מלאים המלווה דורש להשאיר בצד. הכסף שלכם, אבל אינו זמין לעסקה הבאה.',
+sArv:'בודק מה קורה אם השמאי נותן שווי נמוך מהצפוי. ההלוואה קטנה ויותר הון נשאר תקוע.',
+sReh:'בודק חריגה בעלות השיפוץ, מעבר לרזרבה לבלת״ם.',
+sDelay:'מוסיף חודשים לשיפוץ ודוחה את המחזור באותו זמן, כך שמשלמים יותר ריבית ואחזקה.',
+sRate:'מוסיף נקודות אחוז לריבית המחזור. למשל, תוספת 1% הופכת 7.75% ל־8.75%.'};
+Object.assign(HELP,{
+rLeft:'הכסף שלכם שעדיין מושקע בנכס אחרי המחזור: סך העלות, פחות ההלוואה החדשה ופחות שכר הדירה נטו עד המחזור. ככל שהוא נמוך יותר, נשאר יותר לעסקה הבאה. הרזרבות הנעולות לא נכללות כאן.',
+rOver:'המחזור החזיר יותר ממה שהשקעתם, וזה הסכום שמעבר להשקעה. שימו לב: זה כסף מהלוואה שצריך להחזיר, לא רווח.',
+rPeak:'הסכום הגבוה ביותר שתצטרכו להביא מהכיס לפני המחזור: מקדמה, עלויות סגירה, חלקכם בשיפוץ, ריבית ואחזקה, בקיזוז שכר דירה שכבר התקבל.',
+rBack:'המזומן הנדרש פחות ההון שנשאר בעסקה. זה בעיקר מה שנשאר מההלוואה החדשה אחרי פירעון הגישור ועלויות המחזור. חלק ממנו עשוי להינעל כרזרבות. סכום שלילי אומר שצריך להוסיף כסף במחזור.',
+rCf:'מה שנשאר בכל חודש משכר הדירה אחרי תקופות ריקות, ניהול, תיקונים, הפרשה להחלפות, ארנונה, ביטוח, ועד בית, הוצאות אחרות ותשלום ההלוואה. לפני מס הכנסה.',
+rCoc:'התזרים השנתי חלקי ההון שנשאר בעסקה (Cash on Cash). לא כולל עליית ערך ופירעון קרן. אם כל ההון יצא, אין על מה לחשב אחוז.',
+rDscr:'שכר הדירה המלא חלקי תשלום ההלוואה החדשה, הארנונה, הביטוח וועד הבית. מעל 1.0 שכר הדירה מכסה אותם. ניהול ותיקונים לא נכללים, ולכן התזרים יכול להיות שלילי גם מעל 1.0.',
+rRes:'הסכום שהמלווה דורש להשאיר בצד: התשלום החודשי המלא כפול מספר חודשי הרזרבה. הכסף שלכם, אבל אינו זמין לעסקה הבאה.',
+rMax:'המחיר הגבוה ביותר שבו לא נשאר הון תקוע בעסקה, אם כל שאר הנתונים נשארים אותו דבר. "לא אפשרי" אומר שגם במחיר אפס ההלוואה החדשה לא מכסה את העלויות.',
+bBuy:'המחיר ששולם למוכר, כולל החלק שמימן מלווה הגישור.',
+bClos:'עלויות הסגירה באחוזים ועוד הסכום הקבוע לבדיקות ועלויות אחרות.',
+bReh:'תקציב השיפוץ ועוד הרזרבה לבלת״ם. כולל גם את ההתייקרות ממבחן הלחץ, אם הפעלתם אותו.',
+bInt:'כל מחיר הלוואת הגישור: הריבית החודשית עד המחזור, הנקודות והעמלות הקבועות. קיצור השיפוץ מקטין את הסכום.',
+bHold:'ארנונה, ביטוח, ועד בית וחשבונות בחודשים שבהם הנכס ריק, עד שהשוכר מתחיל לשלם או עד המחזור, המוקדם מביניהם.',
+bRc:'עמלות ההלוואה החדשה באחוזים ועוד שמאות ועלויות קבועות.',
+bSum:'סכום כל השורות שמעליו: כל מה שהעסקה עלתה עד המחזור, גם מהכסף שלכם וגם מכסף של המלווה.',
+bLoan:'ההלוואה ארוכת הטווח שמחליפה את הגישור. היא הנמוכה מבין שתיים: אחוז המימון מהשווי אחרי שיפוץ, או הסכום ששומר על ה־DSCR המינימלי.',
+bNet:'שכר הדירה שהתקבל מהאכלוס עד המחזור, אחרי הוצאות הנכס ולפני ריבית הגישור. מקטין את ההון שנשאר בעסקה.'});
+const qb=(k,l)=>`<button type="button" class="q" data-q="${k}" aria-label="הסבר: ${esc(l)}" aria-expanded="false">?</button>`;
+const lab=(id,l,x='')=>`<span class="lb"><label for="${id}">${l}${x}</label><button type="button" class="q" data-q="${id.slice(2)}" aria-label="הסבר: ${esc(l)}" aria-expanded="false">?</button></span>`;
+let tipB=null;
+const shut=()=>{$('tip').hidden=true;tipB?.setAttribute('aria-expanded','false');tipB=null};
+const tip=b=>{const same=b===tipB;shut();if(same)return;const t=$('tip'),r=b.getBoundingClientRect();
+  t.innerHTML=`<b>${esc(b.getAttribute('aria-label').slice(6))}</b>`+HELP[b.dataset.q];t.hidden=false;tipB=b;b.setAttribute('aria-expanded','true');
+  const w=t.offsetWidth,h=t.offsetHeight,W=document.documentElement.clientWidth,up=r.top>h+16;
+  t.style.left=Math.max(16,Math.min(W-w-16,r.left+r.width/2-w/2))+'px';t.style.top=scrollY+(up?r.top-h-10:r.bottom+10)+'px'};
+document.addEventListener('click',e=>{const b=e.target.closest('.q');if(b)tip(b);else if(!e.target.closest('#tip'))shut()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tipB){const b=tipB;shut();b.focus()}});
+addEventListener('resize',shut);
+const inp=(id,l,u,v)=>`<div class="fl">${lab(id,l)}<span class="in"><input id="${id}" inputmode="decimal" autocomplete="off" value="${v===null||v===''?'':u[0]==='$'?num(v):v}"><i>${u}</i></span></div>`;
+function forms(){
+  shut();
+  const d=S.deals[S.sel];
+  $('gf').innerHTML=G.map(([k,l,u])=>inp('g-'+k,l,u,S.g[k])).join('');$('wait').checked=S.g.wait;
+  $('df').innerHTML=`<div class="fl" style="margin-bottom:22px">${lab('d-name','שם או כתובת הנכס')}<input class="txt" id="d-name" maxlength="60" value="${esc(d.name)}"></div>`+D.map(([t,fs])=>`<fieldset><legend>${t}</legend><div class="f">${fs.filter(f=>!(f[3]&&d.fin==='cash')).map(([k,l,u])=>k==='fin'?`<div class="fl">${lab('d-fin',l)}<select id="d-fin"><option value="hm"${d.fin!=='cash'?' selected':''}>הלוואת גישור</option><option value="cash"${d.fin==='cash'?' selected':''}>מזומן מלא</option></select></div>`:inp('d-'+k,l,u,d[k])).join('')}</div></fieldset>`).join('');
+  $('sf').innerHTML=ST.map(([k,l,a,b,s,u])=>`<div class="fl">${lab('s-'+k,l,`<b id="o-${k}"></b>`)}<input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}" value="${S.g[k]}"></div>`).join('');
+}
+const WALL=['#f4efe2','#e9c46a','#c7d9e3','#e8a48c','#b9cfae','#dccbe0'];
+function house(i,st){
+  if(st==='lot')return`<svg viewBox="0 0 138 124" aria-hidden="true"><path d="M0 104q69-12 138 0v20H0z" fill="#5f8d56"/><path d="M34 100V58h70v42" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/><path d="M26 60 69 26l43 34" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/></svg>`;
+  const w=st==='fix'?'#b9b3a8':WALL[i%6],win=st==='fix'?'#4b5660':'#ffe08a',sid=[66,74,82,90].map(y=>`<path d="M30 ${y}h78" stroke="#000" opacity=".12"/>`).join('');
+  return`<svg viewBox="0 0 138 124" aria-hidden="true"><path d="M0 104q69-12 138 0v20H0z" fill="#5f8d56"/><path d="M88 22h11v24H88z" fill="#8c4a3a"/><path d="M30 56h78v48H30z" fill="${w}"/><path d="M92 56h16v48H92z" opacity=".12"/>${sid}<path d="M20 60 69 20l49 40-6 3H26z" fill="#39444e"/><path d="M69 20l49 40-6 3-43-35z" fill="#232c34"/>
+<path d="M38 68h16v16H38zM84 68h16v16H84z" fill="${win}" stroke="#fff" stroke-width="2.5"/><path d="M61 74h16v30H61z" fill="#b8261c" stroke="#fff" stroke-width="2"/><path d="M56 104h26v5H56z" fill="#d8d4cb"/>
+${st==='fix'?'<path d="M24 104V48M52 104V48M86 104V48M114 104V48M20 66h98M20 86h98" stroke="#f0b429" stroke-width="3" fill="none"/>':'<circle cx="24" cy="98" r="9" fill="#3f6d3a"/><circle cx="116" cy="99" r="8" fill="#3f6d3a"/>'}${st==='refi'?'<circle cx="116" cy="30" r="12" fill="#fff"/><path d="m110 30 4 5 8-10" fill="none" stroke="#b8261c" stroke-width="3.5"/>':''}</svg>`;
+}
+const state=(o,t)=>{if(o.start===null||t<o.start)return'lot';const k=t-o.start;return k>=o.c.F?'refi':k<o.c.R||k===0&&o.c.R?'fix':k<o.c.R+o.c.L?'empty':'rent'};
+const LAB={lot:'טרם נקנתה',fix:'בשיפוץ',empty:'מחפשים שוכר',rent:'מושכרת',refi:'מושכרת ומוחזרה'};
+function street(){
+  const x=$('street').scrollLeft;
+  $('street').innerHTML=P.out.map((o,i)=>{const s=state(o,S.month);return`<button data-i="${i}" aria-pressed="${i===S.sel}">${house(i,s)}<b>${esc(S.deals[i].name)}</b><br>${o.start===null?'אין מימון':LAB[s]}</button>`}).join('')+'<button class="add" data-add>עסקת המשך +</button>';
+  $('street').scrollLeft=x;
+}
+function now(){
+  const a=P.at(S.month);$('mon').max=P.N;$('mon').value=S.month;$('mon').setAttribute('aria-valuetext',when(S.month));
+  $('now').innerHTML=[['נקודת זמן',when(S.month)],['נכסים בתיק',a.n],['מזומן פנוי',money(a.cash),a.cash<0],['הון עצמי בנכסים',money(a.v-a.b)],['תזרים חודשי אחרי מחזור',money(a.cf),a.cf<0]].map(([l,v,b])=>`<div><span>${l}</span><b class="${b?'bad':''}">${v}</b></div>`).join('');
+}
+function chart(){
+  const el=$('ch'),W=el.clientWidth||340,H=190,l=8,r=12,rows=P.out.filter(o=>o.start!==null),tot=H+30+rows.length*22;el.style.height=tot+'px';el.setAttribute('viewBox',`0 0 ${W} ${tot}`);
+  const hi=Math.max(1,...P.cash)*1.12,lo=Math.min(0,P.min*1.12),X=t=>l+(W-l-r)*t/P.N,Y=v=>18+(H-24)*(hi-v)/(hi-lo);
+  const pts=P.cash.map((v,t)=>`${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),stp=Math.max(1,Math.ceil(P.N/12/(W/60)));let s='';
+  for(let y=0;y<=P.N/12;y+=stp)s+=`<path d="M${X(y*12)} 18V${tot-4}" stroke="var(--line)"/>`+(y?`<text x="${X(y*12)}" y="${H+14}" text-anchor="${y*12===P.N?'end':'middle'}">${y}</text>`:`<text x="${X(0)}" y="${H+14}" direction="rtl" text-anchor="end">שנים</text>`);
+  s+=`<path d="M${l} ${Y(0)}H${W-r}" stroke="var(--mut)"/><polygon points="${X(0)},${Y(0)} ${pts} ${X(P.N)},${Y(0)}" fill="var(--blue)" opacity=".18"/><polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+  if(S.g.buf>0)s+=`<path d="M${l} ${Y(S.g.buf)}H${W-r}" stroke="var(--red)" stroke-dasharray="4 4"/>`;
+  s+=`<text x="${l+2}" y="13">$${num(hi/1.12)}</text>`;
+  P.out.filter(o=>o.start!==null).forEach((o,j)=>{const y=H+26+j*22,a=X(o.start),b=X(Math.min(P.N,o.start+o.c.R+o.c.L)),f=o.start+o.c.F,i=P.out.indexOf(o);
+    s+=`<rect x="${a}" y="${y}" width="${Math.max(0,X(P.N)-a)}" height="14" rx="3" fill="var(--blue)" opacity="${i===S.sel?1:.55}"/><rect x="${a}" y="${y}" width="${Math.max(2,b-a)}" height="14" rx="3" fill="var(--mut)"/>`+(f<=P.N?`<circle cx="${X(f)}" cy="${y+7}" r="6" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>`:'')});
+  el.innerHTML=s+`<path d="M${X(S.month)} 4V${tot-2}" stroke="var(--ink)" stroke-width="2"/>`;
+}
+function result(){
+  const i=S.sel,d=S.deals[i],o=P.out[i],c=o.c,out=c.left<=0;
+  $('dt').textContent=d.name||'עסקה '+(i+1);$('del').disabled=S.deals.length<2;
+  $('st').innerHTML=o.start!==null?`מתחילה ב${when(o.start)}. המחזור ב${when(o.start+c.F)}.`:o.late?'<span class="bad">חודש ההתחלה מאוחר מסוף הסימולציה.</span>':o.wait?'<span class="bad">ממתינה: לעסקה שלפניה אין עדיין מימון.</span>':o.short===null?'<span class="bad">לא נשאר מספיק זמן בסימולציה. האריכו את מספר השנים.</span>':`<span class="bad">אין מספיק מזומן לעסקה הזו בתקופת הסימולציה. חסרים ${money(o.short)}, כולל כרית הביטחון.</span>`;
+  const coc=out?'כל ההון יצא':(c.cf*1200/c.left).toFixed(1)+'%',mp=maxPrice(d,S.g);
+  if(tipB?.closest('#res'))shut();
+  $('key').innerHTML=[[out?'rOver':'rLeft','big',out?'משכתם מעבר להשקעה':'הון שנשאר תקוע בעסקה',money(Math.abs(c.left))],['rPeak','','מזומן נדרש עד המחזור',money(c.peak)],['rBack','','חוזר אליכם במחזור',money(c.back),c.back<0],['rCf','','תזרים חודשי אחרי מחזור',money(c.cf),c.cf<0],['rCoc','','תשואה שנתית על ההון שנשאר',`<span class="n">${coc}</span>`,!out&&c.cf<0],['rDscr','','DSCR',`<span class="n">${c.dscr.toFixed(2)}</span>`],['rRes','','רזרבות נעולות',money(c.res)],['rMax','big2','מחיר קנייה מקסימלי למשיכת כל ההון',mp===null?'לא אפשרי':money(mp)]].map(([h,k,l,v,b])=>`<div class="${k}"${k==='big2'?' style="grid-column:1/-1"':''}><span class="lb"><span>${l}</span>${qb(h,l)}</span><b class="${b?'bad':''}">${v}</b></div>`).join('');
+  const L=[['קנייה',c.price,'','bBuy'],['סגירה ובדיקות',c.clos,'','bClos'],['שיפוץ כולל בלת״ם',c.reh,'','bReh'],['ריבית, נקודות ועמלות',c.int+c.pts,'','bInt'],['אחזקה עד אכלוס',c.hold,'','bHold'],['עלויות מחזור',c.rc,'','bRc']],sum=L.reduce((a,b)=>a+b[1],0),mx=Math.max(sum,c.loan,1);
+  const bar=(l,v,k,h)=>`<div class="br ${k}"><p><span class="lb"><span>${l}</span>${qb(h,l)}</span>${money(v)}</p><div style="width:${Math.max(0,v)/mx*100}%"></div></div>`;
+  $('bars').innerHTML=L.filter(e=>Math.abs(e[1])>=.5).map(e=>bar(...e)).join('')+bar('סך העלות',sum,'sum','bSum')+bar('הלוואה חדשה',c.loan,'in2','bLoan')+(Math.abs(c.net)>=.5?bar('שכר דירה נטו עד המחזור',c.net,'in2','bNet'):'');
+  const w=[];
+  if(o.start!==null&&P.min<0)w.push(`המזומן הפנוי בתיק יורד עד ${money(P.min)}. צריך עוד הון או עסקה קטנה יותר.`);
+  if(c.byD<c.byL)w.push(`שכר הדירה מגביל את ההלוואה: לפי השווי הייתם מקבלים ${money(c.byL)}, ולפי ה־DSCR רק ${money(c.loan)}.`);
+  if(c.cf<0)w.push('התזרים אחרי המחזור שלילי. הנכס דורש תוספת כסף בכל חודש.');
+  if(c.capped)w.push('הלוואת הגישור קוצצה לפי התקרה מהשווי אחרי שיפוץ.');
+  if(c.F>c.want)w.push(`המחזור נדחה לחודש ${c.F}, כי השיפוץ עוד לא הסתיים.`);
+  if(c.F<6)w.push('מלווים רבים דורשים 3 עד 12 חודשי בעלות לפני מחזור לפי השווי החדש. בדקו מול המלווה.');
+  if(c.loan<100000)w.push('ההלוואה נמוכה מ־100,000 דולר. חלק מהמלווים לא נותנים הלוואות כאלה.');
+  if(c.price+c.reh>c.arv*.7)w.push(`קנייה ושיפוץ הם ${Math.round((c.price+c.reh)/Math.max(1,c.arv)*100)}% מהשווי אחרי שיפוץ. כלל האצבע המקובל הוא עד 70%.`);
+  $('warn').innerHTML=w.map(t=>`<li>${t}</li>`).join('');
+  $('mini').innerHTML=[['נשאר בעסקה',money(c.left)],['נדרש',money(c.peak)],['תזרים',money(c.cf)],['DSCR',c.dscr.toFixed(2)]].map(([l,v])=>`<span>${l}<b>${v}</b></span>`).join('');
+}
+const FX={
+auto:()=>['לתת לסימולטור לבחור את מועד ההתחלה','במקום החודש שקבעתם ידנית.'],
+price:f=>[`להוריד את מחיר הקנייה ל־${money(f.v)}`,`הנחה של ${f.pct.toFixed(1)}% במשא ומתן, או נכס זול יותר עם אותו שווי אחרי שיפוץ.`],
+loan:()=>['לעבור ממזומן מלא להלוואת גישור','פחות הון עצמי בקנייה, אבל נוספות ריבית ועמלות.'],
+ltc:f=>[`להשיג מימון של ${f.v}% ממחיר הקנייה`,`במקום ${S.deals[S.sel].ltc}%. מלווים נותנים בדרך כלל אחוז גבוה יותר למי שכבר השלים פרויקטים.`],
+ltv:f=>[`למחזר את העסקאות הקודמות ב־${f.v}% מהשווי`,`במקום ${f.from}%. יותר מזומן חוזר, אבל ההחזר החודשי עולה. ${f.v>65?'משקיעים זרים מוגבלים לעיתים ל־65%.':''}`],
+cap:f=>[`להוסיף ${money(f.v)} להון ההתחלתי`,'מכסף שלכם או משותף. שותף יקבל חלק מהרווח, והחלוקה לא מחושבת כאן.'],
+add:f=>[`להוסיף ${money(f.v)} לחיסכון החודשי`,'הפקדה קבועה מהכנסה אחרת, מתחילת הסימולציה.'],
+years:f=>[`לחכות: להאריך את הסימולציה ל־${f.v} שנים`,'בלי להוסיף הון. התזרים מהנכסים הקיימים מצטבר עד שיש מספיק.'],
+wait:()=>['לא לחכות למחזור של העסקה הקודמת','שתי עסקאות במקביל, ולכן יותר סיכון ופחות מקום לטעויות.'],
+buf:f=>[`להקטין את כרית הביטחון ל־${money(f.v)}`,'הכי קל, אבל נשאר פחות כסף לתקלות, לעיכובים ולחודשים ריקים.'],
+mix:f=>[`שילוב: מחיר ${money(f.np)}, מימון ${f.nl}% ותוספת של ${money(f.v)}`,'שינוי קטן בכמה כיוונים במקום שינוי גדול באחד.']};
+let fxT=null,fxL=[],done=null;
+const advise=()=>{clearTimeout(fxT);const o=P.out[S.sel],el=$('fx');
+  const ok=o.start!==null&&P.min>=0;
+  if(ok){fxL=[];el.hidden=!done;if(done)el.innerHTML=`<div class="row" style="justify-content:space-between"><p>הוחל: ${done}</p><button data-un>ביטול</button></div>`;return}
+  if(o.wait){const j=P.out.findIndex(q=>q.start===null&&!q.wait);fxL=[];el.hidden=false;el.innerHTML=`<div class="row" style="justify-content:space-between"><p>קודם צריך לפתור את המימון של ${esc(S.deals[j]?.name||'העסקה הקודמת')}.</p><button data-go="${j}">מעבר לעסקה</button></div>`;return}
+  if(o.late){el.hidden=true;return}
+  fxT=setTimeout(()=>{fxL=fixes(S,S.sel);el.hidden=false;
+    el.innerHTML=`<h3>איך אפשר לממש את העסקה</h3><p class="mut">${fxL.length?'כל אפשרות מספיקה לבדה, אם שאר הנתונים לא משתנים.':'אף שינוי בודד לא מספיק. נסו נכס קטן יותר או שפרו את תוצאות העסקאות הקודמות.'}</p><ul>${fxL.map((f,n)=>{const[a,b]=FX[f.k](f);return`<li><div><strong>${a}</strong><p>${b} העסקה תתחיל ב${when(f.start)}.</p></div><button data-fx="${n}">החלה</button></li>`}).join('')}</ul><p class="mut">אפשרויות שלא מחושבות כאן: מימון מהמוכר (seller financing), מכירת נכס קיים, או מסגרת אשראי על נכס אחר. לכל אחת עלויות וסיכונים משלה.</p>`},120)};
+$('fx').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if('un'in b.dataset){done=null;$('undo').click()}
+  else if(b.dataset.go){S.sel=+b.dataset.go;all()}
+  else{const f=fxL[+b.dataset.fx];if(!f)return;const t=FX[f.k](f)[0];act(()=>f.f(S));done=t;advise()}};
+const years=()=>[...Array(P.N/12)].map((_,y)=>({y:y+1,...P.at((y+1)*12)}));
+function calcAll(){
+  P=run(S);S.month=Math.min(S.month,P.N);const e=P.at(P.N),live=P.out.filter(o=>o.start!==null).length,last=P.out[P.out.length-1];
+  $('say').innerHTML=`בתום ${P.N/12} שנים: ${e.n===1?'נכס אחד':e.n+' נכסים'}, ${money(e.v-e.b)} הון עצמי בנכסים ותזרים חודשי של ${money(e.cf)}.`;
+  $('mt').innerHTML=S.deals.length>=30?'הגעתם ל־30 עסקאות, המקסימום בסימולציה.':last.start===null?`לעסקה האחרונה אין עדיין מימון${last.short?`, חסרים ${money(last.short)}`:''}. האפשרויות לפתרון מופיעות למעלה, מתחת לשם העסקה.`:`אחרי המחזור של ${esc(S.deals[S.deals.length-1].name)} יהיו לכם ${money(P.cash[Math.min(P.N,last.start+last.c.F)])} פנויים. עסקת המשך מתחילה עם אותם נתונים, ואפשר לשנות כל אחד מהם.`;
+  $('next').disabled=$('fill').disabled=S.deals.length>=30;$('undo').disabled=!hist.length;
+  $('yb').innerHTML=years().map(r=>`<tr><td class="name">${r.y}</td><td>${r.n}</td>${[r.cash,r.v,r.b,r.v-r.b,r.cf].map(v=>`<td class="${v<0?'bad':''}">${money(v)}</td>`).join('')}</tr>`).join('');
+  ST.forEach(([k,,,,,u])=>$('o-'+k).textContent=S.g[k]+u);
+  street();now();chart();result();done=null;advise();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+}
+function all(){forms();calcAll()}
+const setM=m=>{S.month=Math.max(0,Math.min(P.N,Math.round(m)));street();now();chart()};
+const stopPlay=()=>{clearInterval(timer);timer=null;$('play').textContent='הפעלה'};
+
+const read=(v,k)=>{v=v.replace(/[^\d.]/g,'');if(k==='start'&&v==='')return null;let n=parseFloat(v)||0;if(['ltv','ltc','rfund','arvCap','vac','mgmt','maint','capex'].includes(k))n=Math.min(100,n);if(k==='years')n=Math.min(40,Math.max(1,Math.round(n)));if(['rehabM','leaseM','refiM'].includes(k))n=Math.min(120,n);if(k==='refiY')n=Math.min(40,n);return n};
+let focusCopy=null;
+document.addEventListener('focusin',e=>{if(/^[gds]-/.test(e.target.id))focusCopy=copy()});
+document.addEventListener('input',e=>{const[t,k]=e.target.id.split(/-(.*)/);if(!k||!'gds'.includes(t)||t.length>1)return;
+  if(focusCopy){hist.push(focusCopy);if(hist.length>30)hist.shift();focusCopy=null}
+  if(t==='g')S.g[k]=read(e.target.value,k);else if(t==='s')S.g[k]=+e.target.value;else if(k==='name')S.deals[S.sel].name=e.target.value;else if(k==='fin'){S.deals[S.sel].fin=e.target.value;return all()}else S.deals[S.sel][k]=read(e.target.value,k);calcAll()});
+document.addEventListener('focusout',e=>{const[t,k]=e.target.id.split(/-(.*)/);if((t==='g'||t==='d')&&k&&k!=='name'&&k!=='fin'){const v=t==='g'?S.g[k]:S.deals[S.sel][k],u=[...G,...D.flatMap(a=>a[1])].find(f=>f[0]===k)[2];e.target.value=v===null?'':u[0]==='$'?num(v):v}});
+$('wait').onchange=e=>act(()=>S.g.wait=e.target.checked);
+$('street').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('add'in b.dataset)return $('next').click();S.sel=+b.dataset.i;all()};
+$('mon').oninput=e=>{stopPlay();setM(+e.target.value)};
+$('ch').onclick=e=>{const r=$('ch').getBoundingClientRect();setM((e.clientX-r.left-8)/(r.width-20)*P.N)};
+$('play').onclick=()=>{if(timer)return stopPlay();if(S.month>=P.N)setM(0);$('play').textContent='עצירה';timer=setInterval(()=>{setM(S.month+1);if(S.month>=P.N)stopPlay()},140)};
+$('next').onclick=()=>{if(S.deals.length>=30)return;act(addOne);$('deal').scrollIntoView();$('street').scrollLeft=-99999};
+$('fill').onclick=()=>act(()=>{while(S.deals.length<30){addOne();const q=run(S);if(q.out[q.out.length-1].start===null){if(S.deals.length>1)S.deals.pop();S.sel=S.deals.length-1;break}}});
+$('dup').onclick=()=>{if(S.deals.length<30)act(()=>{const d={...S.deals[S.sel],name:S.deals[S.sel].name+' (עותק)',start:null};S.deals.splice(++S.sel,0,d)})};
+$('del').onclick=()=>act(()=>{S.deals.splice(S.sel,1);S.sel=Math.max(0,S.sel-1)});
+$('undo').onclick=()=>{const h=hist.pop();if(h){S=h;all()}};
+$('s0').onclick=()=>act(()=>ST.forEach(s=>S.g[s[0]]=0));
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>act(()=>Object.assign(S.deals[S.sel],b.dataset.p==='f'?{ltv:65,refiRate:7.75,dscr:1,resM:6}:{ltv:75,refiRate:7,dscr:1,resM:6})));
+$('new').onclick=()=>{act(()=>{S=init()});$('nm').value='';$('ss').textContent='התחלתם מחדש. אפשר לחזור עם "ביטול הפעולה האחרונה".'};
+
+function list(){$('list').innerHTML=saved.map((s,i)=>`<div><strong>${esc(s.name)}</strong><button data-l="${i}">פתיחה</button><button data-x="${i}">מחיקה</button></div>`).join('')}
+$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.l){const s=saved[+b.dataset.l];let v;try{v=JSON.parse(s.json)}catch{return}act(()=>{S=good(v);S.sid=s.id;S.sname=s.name});$('nm').value=s.name;scrollTo(0,0)}
+  else if(b.dataset.sure){b.disabled=true;try{await db.doc('sims/'+saved[+b.dataset.x].id).delete()}catch{$('ss').textContent='המחיקה נכשלה. נסו שוב.';b.disabled=false}}
+  else{b.dataset.sure=1;b.textContent='למחוק לצמיתות?';b.classList.add('bad')}};
+$('save').onclick=async()=>{const name=$('nm').value.trim()||'סימולציה '+(saved.length+1),id=S.sid&&S.sname===name?S.sid:'s'+Date.now().toString(36);$('save').disabled=true;$('ss').textContent='שומר…';
+  try{const c=copy();c.sid=id;c.sname=name;await db.doc('sims/'+id).set({name,json:JSON.stringify(c),at:Date.now()});S.sid=id;S.sname=name;$('nm').value=name;$('ss').textContent=`"${name}" נשמרה.`;calcAll()}catch{$('ss').textContent='השמירה נכשלה. נסו שוב.'}$('save').disabled=false};
+const csvText=()=>'\ufeff'+[['שנה','נכסים','מזומן פנוי','שווי','חוב','הון עצמי','תזרים חודשי'],...years().map(r=>[r.y,r.n,r.cash,r.v,r.b,r.v-r.b,r.cf].map(Math.round))].map(r=>r.join(',')).join('\r\n');
+// Outside Claude: saved simulations live in this browser's localStorage.
+function local(){
+  const K='brrrr-saved-v1',get=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}};
+  const show=()=>{saved=Object.entries(get()).map(([id,d])=>({id,...d})).sort((a,b)=>b.at-a.at);list()};
+  const put=o=>{localStorage.setItem(K,JSON.stringify(o));show()};
+  db={doc:p=>{const id=p.split('/')[1];return{set:async d=>put({...get(),[id]:d}),delete:async()=>{const o=get();delete o[id];put(o)}}}};
+  show();$('save').disabled=false;$('ss').textContent='הסימולציות נשמרות בדפדפן הזה בלבד.';
+  $('csv').hidden=false;$('csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvText()],{type:'text/csv'}));a.download='brrrr.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+}
+async function store(){
+  const c=window.claude;if(!c?.use){local();return}
+  c.use('downloads').then(dl=>{if(!dl)return;$('csv').hidden=false;$('csv').onclick=async()=>{const t='\ufeff'+[['שנה','נכסים','מזומן פנוי','שווי','חוב','הון עצמי','תזרים חודשי'],...years().map(r=>[r.y,r.n,r.cash,r.v,r.b,r.v-r.b,r.cf].map(Math.round))].map(r=>r.join(',')).join('\r\n');try{await dl.save({filename:'brrrr.csv',data:new Blob([t],{type:'text/csv'})})}catch{}}}).catch(()=>{});
+  const tm=setTimeout(()=>$('ss').textContent='השמירה לא זמינה כרגע. הטיוטה נשמרת בדפדפן הזה.',10000);
+  try{db=await c.use('db')}catch{}
+  if(!db)return;
+  db.collection('sims').onSnapshot(q=>{clearTimeout(tm);saved=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);$('save').disabled=false;if(!/נשמרה/.test($('ss').textContent))$('ss').textContent=saved.length?'שמירה באותו שם מעדכנת את הסימולציה הפתוחה.':'עוד אין סימולציות שמורות. תנו שם ושמרו כדי להשוות תרחישים.';list()},()=>{clearTimeout(tm);$('ss').textContent='טעינת הסימולציות נכשלה.'});
+}
+const start=h=>{let s=h&&h.deals?h:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}S=good(s);$('nm').value=S.sname||'';all();const ro=new ResizeObserver(chart);ro.observe($('time'));store()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
